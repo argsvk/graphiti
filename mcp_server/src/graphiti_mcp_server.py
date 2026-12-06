@@ -565,6 +565,46 @@ async def search_nodes(
 
 
 @mcp.tool()
+async def search_communities(
+    query: str,
+    group_ids: str | list[str] | None = None,
+    max_communities: int = 5,
+) -> dict[str, Any] | ErrorResponse:
+    """Search community summaries: topic-level overviews of densely connected entities
+    (built by build_communities). Use it for "what do we know about X" questions, before
+    drilling into single facts with search_memory_facts.
+
+    Args:
+        query: The search query
+        group_ids: Optional group ID, or list of group IDs (default: the server's group)
+        max_communities: Maximum number of communities to return (default: 5)
+    """
+    if graphiti_service is None:
+        return ErrorResponse(error='Graphiti service not initialized')
+    try:
+        from graphiti_core.search.search_config_recipes import COMMUNITY_HYBRID_SEARCH_RRF
+
+        client = await graphiti_service.get_client()
+        group_ids = coerce_group_ids(group_ids)
+        if group_ids is None:
+            group_ids = [config.graphiti.group_id] if config.graphiti.group_id else []
+        results = await client.search_(
+            query=query, config=COMMUNITY_HYBRID_SEARCH_RRF, group_ids=group_ids
+        )
+        found = (results.communities or [])[:max_communities]
+        return {
+            'message': f'{len(found)} communities found',
+            'communities': [
+                {'uuid': c.uuid, 'name': c.name, 'summary': c.summary, 'group_id': c.group_id}
+                for c in found
+            ],
+        }
+    except Exception as e:
+        logger.error(f'Error searching communities: {e}')
+        return ErrorResponse(error=f'Error searching communities: {e}')
+
+
+@mcp.tool()
 async def search_memory_facts(
     query: str,
     group_ids: str | list[str] | None = None,

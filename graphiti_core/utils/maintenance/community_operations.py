@@ -99,7 +99,9 @@ def label_propagation(projection: dict[str, list[Neighbor]]) -> list[list[str]]:
 
     community_map = {uuid: i for i, uuid in enumerate(projection.keys())}
 
-    while True:
+    # ponytail: synchronous updates can oscillate forever (two nodes swapping labels), which froze
+    # the whole MCP server on 2026-12-06 (8k nodes, 100% CPU). Cap the rounds; a near-converged map is fine.
+    for _ in range(100):
         no_change = True
         new_community_map: dict[str, int] = {}
 
