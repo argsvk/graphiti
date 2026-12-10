@@ -9,12 +9,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
-      contents: write
+      contents: read
     environment:
       name: release
-      url: https://pypi.org/p/zep-cloud
+      url: https://pypi.org/p/graphiti-core
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
       - name: Setup Socket Firewall wrapper
         uses: ./.github/actions/setup-socket-firewall
         with:
@@ -27,6 +29,7 @@ jobs:
         uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
         with:
           version: "latest"
+          enable-cache: false
       # Resolve the project environment explicitly through the sfw wrapper.
       # `uv run` below then uses the already-synced environment.
       - name: Install dependencies
@@ -42,4 +45,4 @@ jobs:
       - name: Build project for distribution
         run: uv build
       - name: Publish package distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # release/v1
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
