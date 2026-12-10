@@ -286,7 +286,8 @@ class AnthropicClient(LLMClient):
             # Create the appropriate tool based on whether response_model is provided
             tools, tool_choice = self._create_tool(response_model)
             result = await self.client.messages.create(
-                system=system_message.content,
+                # Cache tools + system (identical across calls of one prompt type); Haiku 5.5 caches prefixes >= 512 tokens.
+                system=[{'type': 'text', 'text': system_message.content, 'cache_control': {'type': 'ephemeral'}}],
                 max_tokens=max_creation_tokens,
                 temperature=self.temperature,
                 messages=user_messages_cast,

@@ -248,9 +248,8 @@ class LLMClientFactory:
                 llm_config = GraphitiLLMConfig(
                     api_key=api_key,
                     model=config.model,
-                    # None is intentional for reasoning models; core LLMConfig stores it
-                    # verbatim and downstream clients omit temperature when it is None.
-                    temperature=config.temperature,  # type: ignore[arg-type]
+                    # AnthropicClient always sends temperature, and the API rejects null (400).
+                    temperature=config.temperature if config.temperature is not None else 1.0,
                     max_tokens=config.max_tokens,
                 )
                 return AnthropicClient(config=llm_config)
@@ -272,6 +271,7 @@ class LLMClientFactory:
                     temperature=config.temperature,  # type: ignore[arg-type]
                     max_tokens=config.max_tokens,
                 )
+                llm_config.small_model = config.small_model or config.model
                 return GeminiClient(config=llm_config)
 
             case 'groq':
@@ -503,7 +503,13 @@ class CrossEncoderFactory:
 
                 logger.info(f'Using GeminiRerankerClient from {source} provider')
                 return GeminiRerankerClient(
-                    config=GraphitiLLMConfig(api_key=config.providers.gemini.api_key)
+                    config=GraphitiLLMConfig(
+                        api_key=config.providers.gemini.api_key,
+                        # graphiti-core's default reranker model can be retired; reuse the LLM's.
+                        model=(getattr(config, 'small_model', None) or config.model)
+                        if isinstance(config, LLMConfig)
+                        else None,
+                    )
                 )
 
             case _:
